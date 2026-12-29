@@ -1,0 +1,58 @@
+# Graph by Hand
+
+Can a label change a prediction two edges away? Try it on a 14-node network, then trace the computation in plain Python.
+
+[Open the graph](https://aminreza3303.github.io/graph-by-hand/) · [Read the algorithms](graphlab/__init__.py) · [See the tests](tests/test_graphlab.py)
+
+[![Interactive graph with node G selected and five neighboring scores](preview.png)](https://aminreza3303.github.io/graph-by-hand/)
+
+## Flip one label
+
+1. At round 12, node G scores **+0.087**. A and N are the only labeled nodes.
+2. Select H and set its label to **Fixed negative**. Select G again. Its score is now **−0.186**.
+3. Return to round zero. Advance twice and watch H influence G through E and J.
+
+This is semi-supervised learning. Labeled nodes keep their scores of +1 or −1. Everyone else starts at zero. In each round, each unlabeled node averages its neighbors’ **previous** scores. Updating in place would make the result depend on traversal order.
+
+The sign gives a predicted class. The Python classifier abstains within 1e-12 of zero. An isolated unlabeled node stays at zero. The scores measure agreement under an assumption that neighbors tend to share labels. They are not calibrated probabilities. No ground truth is supplied for the unlabeled nodes.
+
+## Two different ways to cross the same graph
+
+| Algorithm | Route from A to N | Hops | Cost |
+| --- | --- | ---: | ---: |
+| Breadth-first search | A → C → G → K → N | 4 | 28 |
+| Dijkstra | A → D → E → H → J → L → N | 6 | 8 |
+
+Travel cost matters for Dijkstra. BFS treats each edge as one hop. Label propagation gives every neighbor one vote because an expensive route need not mean a stronger relationship.
+
+## Run it
+
+Python 3.10+ and its standard library are enough for the algorithms.
+
+```sh
+git clone https://github.com/aminreza3303/graph-by-hand.git
+cd graph-by-hand
+python3 -m graphlab --steps 12
+python3 -m graphlab --graph docs/graph.json --steps 2 --json
+python3 -m unittest discover -s tests
+```
+
+A smaller example you can work out on paper:
+
+```python
+from graphlab import adjacency, propagate, predict
+
+g = adjacency(["a", "b", "c"], [("a", "b", 3), ("b", "c", 1)])
+scores = propagate(g, {"a": 1, "c": -1}, steps=1)
+assert predict(scores["b"]) == 0
+```
+
+For a custom CLI graph, copy [graph.json](docs/graph.json). Provide unique node IDs, undirected edges as `[source, target, cost]`, a seed map, start and end IDs. Costs must be finite and nonnegative. The CLI ignores the x and y coordinates. Self-loops and repeated edges are rejected.
+
+## Implementation notes
+
+Python uses a deque for BFS and a heap for Dijkstra. With V vertices and E edges, BFS takes O(V + E) time, Dijkstra takes O((V + E) log V), and each label round takes O(V + E). The browser uses a simpler sorted queue on the fixed teaching graph.
+
+Serve the browser version with `python3 -m http.server 8080 --directory docs --bind 127.0.0.1`. Open [localhost](http://127.0.0.1:8080/). With Node.js 20+, run `node tests/parity.mjs` to compare the browser and Python results at five different rounds.
+
+[MIT license](LICENSE)

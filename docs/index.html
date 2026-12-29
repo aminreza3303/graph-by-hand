@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graph by Hand · Interactive graph algorithms</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icon.svg">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><strong><img src="icon.svg" alt="">Graph by Hand</strong><a href="https://github.com/aminreza3303/graph-by-hand">Python source ↗</a></header>
+<main>
+  <h1>How far can two labels travel?</h1>
+  <p id="intro">Start with two known nodes. Let every other node learn from its neighbors.</p>
+  <nav aria-label="Algorithm">
+    <button data-mode="learn" aria-pressed="true">Label propagation</button>
+    <button data-mode="bfs" aria-pressed="false">BFS</button>
+    <button data-mode="cost" aria-pressed="false">Dijkstra</button>
+  </nav>
+  <p id="error" role="alert" hidden></p>
+  <section id="lab" hidden>
+    <div class="board">
+      <svg viewBox="0 0 680 400" id="map" aria-label="Graph of fourteen selectable nodes"></svg>
+      <div id="legend"></div>
+    </div>
+    <aside>
+      <div id="learning">
+        <div class="row"><label for="step">Iteration</label><output for="step" id="t"></output></div>
+        <input id="step" type="range" min="0" max="40" value="12">
+        <div class="row actions"><button id="zero">Start over</button><button id="next">Step +1</button></div>
+        <hr>
+        <div class="row"><h2 id="node"></h2><span id="score"></span></div>
+        <p id="math"></p>
+        <label for="seed">Set node label</label>
+        <select id="seed">
+          <option value="0">Infer from neighbors</option>
+          <option value="1">Fixed positive (+1)</option>
+          <option value="-1">Fixed negative (−1)</option>
+        </select>
+      </div>
+      <div id="routing" hidden>
+        <div class="row"><label>From<select id="from"></select></label><label>To<select id="to"></select></label></div>
+        <hr>
+        <h2 id="distance"></h2><p id="route"></p>
+        <p id="compare"></p>
+      </div>
+      <button id="reset">Restore example</button>
+    </aside>
+  </section>
+  <footer id="note"></footer>
+</main>
+</body>
+</html>
