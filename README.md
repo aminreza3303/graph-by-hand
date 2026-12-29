@@ -53,6 +53,6 @@ For a custom CLI graph, copy [graph.json](docs/graph.json). Provide unique node 
 
 Python uses a deque for BFS and a heap for Dijkstra. With V vertices and E edges, BFS takes O(V + E) time, Dijkstra takes O((V + E) log V), and each label round takes O(V + E). The browser uses a simpler sorted queue on the fixed teaching graph.
 
-Serve the browser version with `python3 -m http.server 8080 --directory docs --bind 127.0.0.1`. Open [localhost](http://127.0.0.1:8080/). With Node.js 20+, run `node tests/parity.mjs` to compare the browser and Python results at five different rounds.
+Serve the browser version with `python3 -m http.server 8080 --directory docs --bind 127.0.0.1`. Open [localhost](http://127.0.0.1:8080/). With Node.js 20+, run `node tests/parity.mjs` to compare the browser and Python results at five different rounds. Run `node --test tests/model.test.mjs` to reproduce the two-hop sign change and check which results depend on edge costs.
 
-[MIT license](LICENSE)
+[Test runs](https://github.com/aminreza3303/graph-by-hand/actions/workflows/ci.yml) · [MIT license](LICENSE)
