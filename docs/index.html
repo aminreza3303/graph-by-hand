@@ -45,7 +45,12 @@
         <h2 id="distance"></h2><p id="route"></p>
         <p id="compare"></p>
       </div>
-      <button id="reset">Restore example</button>
+      <div class="row share">
+        <button id="reset">Restore example</button>
+        <button id="copy">Copy link</button>
+      </div>
+      <span id="copy-status" role="status"></span>
+      <input id="manual-link" aria-label="Experiment link" type="text" readonly hidden>
     </aside>
   </section>
   <footer id="note"></footer>

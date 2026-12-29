@@ -1,4 +1,5 @@
 import { solve } from './model.mjs'
+import { experimentURL, readExperiment } from './share.mjs'
 
 const el = id => document.getElementById(id)
 const modes = {
@@ -9,11 +10,15 @@ const modes = {
   cost: ['What does a detour save?', 'Dijkstra’s algorithm expands the lowest-cost route discovered so far.',
     'Edge numbers are travel costs. This example uses positive costs. BFS minimizes hops, while Dijkstra minimizes the sum of edge costs.']
 }
-let graph, original, mode = 'learn', active = 'G'
+let graph, original, mode, active
+let revision = 0
 const fixed = n => (n > 0 ? '+' : '') + n.toFixed(3)
 const ink = '#132b42', blue = '#1458d9', rust = '#bb461b'
 
 function render() {
+  revision++
+  el('copy-status').textContent = ''
+  el('manual-link').hidden = true
   const learning = mode === 'learn'
   const t = Number(el('step').value)
   const result = solve(graph, t)
@@ -72,12 +77,35 @@ function render() {
   el('compare').textContent = `BFS costs ${hopCost}. Dijkstra costs ${cost}. The difference is ${hopCost-cost}.`
 }
 
-function restore() {
-  graph = structuredClone(original)
-  active = 'G'
-  el('step').value = 12
+function restore(hash) {
+  const settings = readExperiment(hash, original)
+  mode = settings.mode
+  active = settings.active
+  el('step').value = settings.steps
+  graph = { ...original, seeds: settings.seeds, start: settings.start, end: settings.end }
   render()
 }
+
+async function copyLink() {
+  const request = ++revision
+  const url = experimentURL(location.href, { ...graph, mode, active, steps: Number(el('step').value) })
+  el('manual-link').hidden = true
+  el('copy-status').textContent = ''
+  try {
+    await navigator.clipboard.writeText(url)
+    if (request === revision) el('copy-status').textContent = 'Link copied.'
+  } catch {
+    // The experiment might have changed while the permission prompt was open.
+    if (request !== revision) return
+    const input = el('manual-link')
+    input.value = url
+    input.hidden = false
+    input.focus()
+    input.select()
+    el('copy-status').textContent = 'Copy the selected link manually.'
+  }
+}
+
 function choose(event) {
   const id = event.target.closest('[data-id]')?.dataset.id
   if (!id) return
@@ -109,8 +137,13 @@ try {
   el('step').oninput = render
   el('next').onclick = () => { el('step').stepUp(); render() }
   el('zero').onclick = () => { el('step').value = 0; render() }
-  el('reset').onclick = restore
-  restore()
+  el('copy').onclick = copyLink
+  el('reset').onclick = () => {
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+    restore('')
+  }
+  window.addEventListener('hashchange', () => restore(location.hash))
+  restore(location.hash)
   el('lab').hidden = false
 } catch (error) {
   el('error').textContent = 'Cannot load the graph. Serve the docs directory over HTTP and reload.'

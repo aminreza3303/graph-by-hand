@@ -12,6 +12,8 @@ Can a label change a prediction two edges away? Try it on a 14-node network, the
 2. Select H and set its label to **Fixed negative**. Select G again. Its score is now **−0.186**.
 3. Return to round zero. Advance twice and watch H influence G through E and J.
 
+[Open round 12 with H fixed negative](https://aminreza3303.github.io/graph-by-hand/#mode=learn&t=12&node=G&from=A&to=N&pos=A&neg=HN). Use **Copy link** to share your own experiment.
+
 This is semi-supervised learning. Labeled nodes keep their scores of +1 or −1. Everyone else starts at zero. In each round, each unlabeled node averages its neighbors’ **previous** scores. Updating in place would make the result depend on traversal order.
 
 The sign gives a predicted class. The Python classifier abstains within 1e-12 of zero. An isolated unlabeled node stays at zero. The scores measure agreement under an assumption that neighbors tend to share labels. They are not calibrated probabilities. No ground truth is supplied for the unlabeled nodes.
