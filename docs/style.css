@@ -54,3 +54,19 @@ footer { margin:18px 0 34px; font-size:15px; color:var(--dim); max-width:82ch }
   #legend { gap:10px }
   svg text { font-size:20px }
 }
+#influence { background:white; padding:16px 14px 8px; border-top:1px solid var(--line); margin-top:8px }
+#breakdown { font-size:18px }
+#shares { display:flex; background:#dfe4ea; height:12px; border-radius:4px; overflow:hidden; margin:12px 0 8px }
+#weights { display:flex; flex-wrap:wrap; gap:4px 18px; font:600 14px/1.6 ui-monospace,monospace }
+#weights span { white-space:nowrap }
+#shares .positive { background:var(--blue) }
+#shares .negative { background:var(--red) }
+#weights .positive { color:var(--blue) }
+#weights .negative { color:var(--red) }
+#weights .neutral { color:var(--dim) }
+#influence p,summary { font-size:14px; margin-top:8px }
+summary { cursor:pointer; font-weight:600 }
+@media(max-width:520px) {
+  #influence { padding:12px 8px }
+  #weights { font-size:13px; gap:4px 12px }
+}

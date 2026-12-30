@@ -18,6 +18,21 @@ This is semi-supervised learning. Labeled nodes keep their scores of +1 or −1.
 
 The sign gives a predicted class. The Python classifier abstains within 1e-12 of zero. An isolated unlabeled node stays at zero. The scores measure agreement under an assumption that neighbors tend to share labels. They are not calibrated probabilities. No ground truth is supplied for the unlabeled nodes.
 
+## Two ways to get zero
+
+Start a random walk at G. Pick a neighbor uniformly at each step and stop when you reach a fixed label. After one step, these two graphs give G the same score.
+
+| Fixed labels | First hit positive | First hit negative | No hit | Score |
+| --- | ---: | ---: | ---: | ---: |
+| [A+ and N−](https://aminreza3303.github.io/graph-by-hand/#mode=learn&t=1&node=G&pos=A&neg=N) | 0% | 0% | 100% | 0 |
+| [C+ and E−](https://aminreza3303.github.io/graph-by-hand/#mode=learn&t=1&node=G&pos=C&neg=E) | 20% | 20% | 60% | 0 |
+
+Neither A nor N touches G. In the second experiment, C and E each get one of G’s five votes and cancel each other out.
+
+The bar below the graph splits the score by first hit. A walk earns +1 or −1 on hitting a label and 0 if it runs out of steps. Averaging over the first move gives exactly the neighbor update above. The implementation splits probability mass across edges each round, so rerunning an experiment produces the same result.
+
+Try `python3 -m graphlab --steps 12 --explain G`. On the original graph, the contributions from A and N are +0.407744 and −0.320399. About 27.19% of walks still have no hit. Add `--json` to get the weights and signed contributions separately.
+
 ## Two different ways to cross the same graph
 
 | Algorithm | Route from A to N | Hops | Cost |

@@ -1,10 +1,10 @@
-import { solve } from './model.mjs'
+import { influence, solve } from './model.mjs?v=2'
 import { experimentURL, readExperiment } from './share.mjs'
 
 const el = id => document.getElementById(id)
 const modes = {
   learn: ['How far can two labels travel?', 'Start with two known nodes. Let every other node learn from its neighbors.',
-    'Each round averages the previous scores of adjacent nodes. Fixed labels stay put. A score near zero means the signals nearly cancel. These scores are not probabilities.'],
+    'Each round averages the previous scores of adjacent nodes. Fixed labels stay put. A score near zero can mean weak signals or strong signals that cancel. It does not measure class probability.'],
   bfs: ['Is the shortest path the cheapest?', 'Breadth-first search visits nodes one layer at a time. Each edge counts as one hop.',
     'Edge numbers are travel costs. BFS ignores them. Try Dijkstra with the same endpoints to see the price of choosing fewer hops.'],
   cost: ['What does a detour save?', 'Dijkstra’s algorithm expands the lowest-cost route discovered so far.',
@@ -14,6 +14,40 @@ let graph, original, mode, active
 let revision = 0
 const fixed = n => (n > 0 ? '+' : '') + n.toFixed(3)
 const ink = '#132b42', blue = '#1458d9', rust = '#bb461b'
+
+function showInfluence(t, score) {
+  const weights = influence(graph, graph.seeds, active, t)
+  const shares = el('shares'), key = el('weights')
+  shares.replaceChildren()
+  key.replaceChildren()
+  el('breakdown').textContent = 'Where does ' + active + '’s score come from?'
+
+  function part(label, value, style) {
+    const bar = document.createElement('span')
+    bar.style.width = value * 100 + '%'
+    bar.className = style
+    shares.append(bar)
+    const item = document.createElement('span')
+    item.textContent = label + ' ' + (value * 100).toFixed(1) + '%'
+    item.className = style
+    key.append(item)
+  }
+
+  let positive = 0, negative = 0
+  for (const id of Object.keys(weights).sort()) {
+    const pos = graph.seeds[id] > 0
+    if (pos) positive += weights[id]
+    else negative += weights[id]
+    part(id + (pos ? ' (+)' : ' (−)'), weights[id], pos ? 'positive' : 'negative')
+  }
+  part('No label', Math.max(0, 1 - positive - negative), 'neutral')
+  el('walk').textContent = active in graph.seeds
+    ? 'A walk starting on a fixed label stops immediately.'
+    : positive + negative === 0
+      ? 'No walk from ' + active + ' reaches a fixed label within ' + t + (t === 1 ? ' step.' : ' steps.')
+      : 'First label reached within ' + t + (t === 1 ? ' step. ' : ' steps. ') +
+        'Positive minus negative gives ' + positive.toFixed(5) + ' − ' + negative.toFixed(5) + ' ≈ ' + fixed(score) + '.'
+}
 
 function render() {
   revision++
@@ -30,6 +64,8 @@ function render() {
   el('intro').textContent = intro
   el('note').textContent = note
   el('learning').hidden = !learning
+  el('influence').hidden = !learning
+  if (learning) showInfluence(t, scores[active])
   el('routing').hidden = learning
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.mode === mode)
   let lines = '', circles = ''

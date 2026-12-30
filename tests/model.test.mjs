@@ -1,10 +1,65 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { solve } from '../docs/model.mjs'
+import { influence, solve } from '../docs/model.mjs'
 import { experimentURL, readExperiment } from '../docs/share.mjs'
 
 const graph = JSON.parse(readFileSync(new URL('../docs/graph.json', import.meta.url)))
+
+const line = {
+  nodes: [...'ABCDEFG'].map(id => ({ id })),
+  edges: [['A', 'B', 100], ['B', 'C', 0], ['C', 'D', 1], ['E', 'F', 1]]
+}
+
+test('first hits accumulate without weighting by travel cost or redistributing unfinished walks', () => {
+  const seeds = { A: 1, D: -1 }
+  assert.deepEqual(influence(line, seeds, 'B', 0), { A: 0, D: 0 })
+  assert.deepEqual(influence(line, seeds, 'B', 1), { A: 0.5, D: 0 })
+  assert.deepEqual(influence(line, seeds, 'B', 2), { A: 0.5, D: 0.25 })
+  assert.deepEqual(influence(line, seeds, 'B', 3), { A: 0.625, D: 0.25 })
+})
+
+test('walks stop at the first seed, including when starting on one', () => {
+  const seeds = { A: 1, B: 1 }
+  assert.deepEqual(influence(line, seeds, 'B', 0), { A: 0, B: 1 })
+  assert.deepEqual(influence(line, seeds, 'B'), { A: 0, B: 1 })
+  assert.deepEqual(influence(line, seeds, 'C', 2), { A: 0, B: 0.5 })
+  assert.deepEqual(influence(line, { G: -1 }, 'G'), { G: 1 })
+})
+
+test('isolated targets, disconnected seeds and empty seed sets produce no hits', () => {
+  const seeds = { A: 1, D: -1 }
+  assert.deepEqual(influence(line, seeds, 'G'), { A: 0, D: 0 })
+  assert.deepEqual(influence(line, seeds, 'E'), { A: 0, D: 0 })
+  assert.deepEqual(influence(line, {}, 'A'), {})
+})
+
+test('signed hit probabilities reproduce every target score across propagation rounds', () => {
+  const seeds = { ...graph.seeds, H: -1 }
+  const { history } = solve({ ...graph, seeds }, 40)
+  assert.deepEqual(influence(graph, seeds, 'G'), influence(graph, seeds, 'G', 12))
+  for (const steps of [0, 1, 2, 5, 12, 40]) {
+    for (const { id } of graph.nodes) {
+      const hits = influence(graph, seeds, id, steps)
+      assert.deepEqual(Object.keys(hits), Object.keys(seeds))
+      assert.ok(Object.values(hits).every(p => p >= 0 && p <= 1))
+      assert.ok(Object.values(hits).reduce((sum, p) => sum + p, 0) <= 1 + 1e-12)
+      const score = Object.entries(hits).reduce((sum, [node, p]) => sum + seeds[node] * p, 0)
+      assert.ok(Math.abs(score - history[steps][id]) < 1e-12, `${id} after ${steps} rounds`)
+    }
+  }
+})
+
+test('invalid targets, labels and steps are rejected before early returns', () => {
+  assert.throws(() => influence(line, {}, 'Z', 0), RangeError)
+  assert.throws(() => influence(line, [], 'A', 0), TypeError)
+  for (const seeds of [{ Z: 1 }, { A: true }, { A: 0 }, { A: 0.5 }]) {
+    assert.throws(() => influence(line, seeds, 'A', 0), RangeError)
+  }
+  for (const steps of [-1, 1.5, true]) {
+    assert.throws(() => influence(line, { A: 1 }, 'A', steps), RangeError)
+  }
+})
 
 test('fixing H first affects G two rounds later and reverses its prediction', () => {
   const baseline = solve(graph, 12)

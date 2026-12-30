@@ -86,12 +86,7 @@ def dijkstra(graph: Graph, start: str, end: str) -> tuple[list[str], float | Non
     return [], None
 
 
-def propagate(graph: Graph, seeds: Mapping[str, int], steps: int = 12) -> dict[str, float]:
-    """Average neighboring scores in synchronous rounds, keeping seed labels fixed.
-
-    Edge costs describe travel, so every neighbor gets an equal vote. Isolated
-    unlabelled nodes and components without a seed keep their initial zero.
-    """
+def _check_propagation(graph: Graph, seeds: Mapping[str, int], steps: int) -> None:
     if type(steps) is not int or steps < 0:
         raise ValueError("Steps must be a nonnegative integer")
     if not isinstance(seeds, Mapping):
@@ -101,6 +96,14 @@ def propagate(graph: Graph, seeds: Mapping[str, int], steps: int = 12) -> dict[s
         if type(label) not in (int, float) or label not in (-1, 1):
             raise ValueError(f"Expected +1 or -1 for seed {node!r}")
 
+
+def propagate(graph: Graph, seeds: Mapping[str, int], steps: int = 12) -> dict[str, float]:
+    """Average neighboring scores in synchronous rounds, keeping seed labels fixed.
+
+    Edge costs describe travel, so every neighbor gets an equal vote. Isolated
+    unlabelled nodes and components without a seed keep their initial zero.
+    """
+    _check_propagation(graph, seeds, steps)
     scores = {node: float(seeds.get(node, 0)) for node in graph}
     for _ in range(steps):
         # Read only from the previous round so node order cannot leak information.
@@ -110,6 +113,45 @@ def propagate(graph: Graph, seeds: Mapping[str, int], steps: int = 12) -> dict[s
                 updated[node] = fsum(scores[n] for n in neighbors) / len(neighbors)
         scores = updated
     return scores
+
+
+def influence(
+    graph: Graph, seeds: Mapping[str, int], target: str, steps: int = 12
+) -> dict[str, float]:
+    """Return each seed's probability of being reached first within steps.
+
+    A walk starts at target, chooses neighbors uniformly and stops at its first
+    seed, including at step zero. Any missing probability is the chance of
+    reaching no seed in time. Weighting each probability by its seed label
+    and summing gives propagate(graph, seeds, steps)[target].
+    """
+    _check_propagation(graph, seeds, steps)
+    _check_nodes(graph, target)
+    hits = dict.fromkeys(seeds, 0.0)
+    if target in seeds:
+        hits[target] = 1.0
+        return hits
+    if not seeds:
+        return hits
+
+    # Only walks that have yet to reach a seed can move in the next round.
+    active = {target: 1.0}
+    for _ in range(steps):
+        following: dict[str, float] = {}
+        for node, probability in active.items():
+            neighbors = graph[node]
+            if not neighbors:
+                continue
+            share = probability / len(neighbors)
+            for neighbor in neighbors:
+                if neighbor in seeds:
+                    hits[neighbor] += share
+                else:
+                    following[neighbor] = following.get(neighbor, 0.0) + share
+        if not following:
+            break
+        active = following
+    return hits
 
 
 def predict(score: float) -> int:
