@@ -47,6 +47,13 @@ export function influence(graph, seeds, target, steps = 12) {
   return hits
 }
 
+// Flipping a sign leaves the stopping points unchanged. Each affected walk
+// loses its old vote and gains the opposite vote. Removing a seed is different.
+export function flipScores(seeds, hits, score) {
+  return Object.fromEntries(Object.entries(hits).map(([id, weight]) =>
+    [id, score - 2 * seeds[id] * weight]))
+}
+
 // The teaching graph is small. Linear scans keep the tie rules visible.
 export function solve({ nodes, edges, seeds, start, end }, steps) {
   const ids = nodes.map(n => n.id)

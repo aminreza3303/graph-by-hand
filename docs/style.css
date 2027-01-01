@@ -64,6 +64,9 @@ footer { margin:18px 0 34px; font-size:15px; color:var(--dim); max-width:82ch }
 #weights .positive { color:var(--blue) }
 #weights .negative { color:var(--red) }
 #weights .neutral { color:var(--dim) }
+#flip-title { margin:14px 0 6px; font-size:14px; font-weight:600 }
+#flips { display:flex; gap:6px; flex-wrap:wrap }
+#flips button { font-size:13px; font-variant-numeric:tabular-nums; padding:6px 10px }
 #influence p,summary { font-size:14px; margin-top:8px }
 summary { cursor:pointer; font-weight:600 }
 @media(max-width:520px) {

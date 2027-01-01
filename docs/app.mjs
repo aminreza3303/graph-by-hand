@@ -1,4 +1,4 @@
-import { influence, solve } from './model.mjs?v=2'
+import { flipScores, influence, solve } from './model.mjs?v=3'
 import { experimentURL, readExperiment } from './share.mjs'
 
 const el = id => document.getElementById(id)
@@ -12,7 +12,7 @@ const modes = {
 }
 let graph, original, mode, active
 let revision = 0
-const fixed = n => (n > 0 ? '+' : '') + n.toFixed(3)
+const fixed = n => Math.abs(n) <= 1e-12 ? '0.000' : (n > 0 ? '+' : '') + n.toFixed(3)
 const ink = '#132b42', blue = '#1458d9', rust = '#bb461b'
 
 function showInfluence(t, score) {
@@ -33,12 +33,29 @@ function showInfluence(t, score) {
     key.append(item)
   }
 
+  const flips = el('flips')
+  const predictions = flipScores(graph.seeds, weights, score)
+  flips.replaceChildren()
+  el('flip-title').textContent = Object.keys(weights).length
+    ? 'Flip one fixed label to see ' + active + '’s new score'
+    : 'Set a fixed label to try a sign flip.'
+
   let positive = 0, negative = 0
   for (const id of Object.keys(weights).sort()) {
     const pos = graph.seeds[id] > 0
     if (pos) positive += weights[id]
     else negative += weights[id]
     part(id + (pos ? ' (+)' : ' (−)'), weights[id], pos ? 'positive' : 'negative')
+
+    const button = document.createElement('button')
+    button.textContent = 'Flip ' + id + ' to ' + (pos ? '−1' : '+1') + ' · ' + active + ' ' + fixed(predictions[id])
+    button.onclick = () => {
+      const index = [...flips.children].indexOf(button)
+      graph.seeds[id] *= -1
+      render()
+      flips.children[index].focus({ preventScroll: true })
+    }
+    flips.append(button)
   }
   part('No label', Math.max(0, 1 - positive - negative), 'neutral')
   el('walk').textContent = active in graph.seeds

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { influence, solve } from '../docs/model.mjs'
+import { flipScores, influence, solve } from '../docs/model.mjs'
 import { experimentURL, readExperiment } from '../docs/share.mjs'
 
 const graph = JSON.parse(readFileSync(new URL('../docs/graph.json', import.meta.url)))
@@ -59,6 +59,25 @@ test('invalid targets, labels and steps are rejected before early returns', () =
   for (const steps of [-1, 1.5, true]) {
     assert.throws(() => influence(line, { A: 1 }, 'A', steps), RangeError)
   }
+})
+
+test('every sign-flip preview matches replay, including fixed targets and zero hits', () => {
+  const seeds = { ...graph.seeds, H: -1 }
+  const { history } = solve({ ...graph, seeds }, 40)
+  const replay = Object.fromEntries(Object.entries(seeds).map(([id, sign]) =>
+    [id, solve({ ...graph, seeds: { ...seeds, [id]: -sign } }, 40).history]))
+  for (const { id } of graph.nodes) {
+    for (const t of [0, 1, 2, 12, 40]) {
+      const hits = influence(graph, seeds, id, t)
+      const previews = flipScores(seeds, hits, history[t][id])
+      for (const seed of Object.keys(seeds)) {
+        assert.ok(Math.abs(previews[seed] - replay[seed][t][id]) < 1e-12,
+          `flip ${seed} for ${id} at round ${t}`)
+      }
+    }
+  }
+  assert.deepEqual(flipScores({}, {}, 0), {})
+  assert.deepEqual(seeds, { A: 1, N: -1, H: -1 })
 })
 
 test('fixing H first affects G two rounds later and reverses its prediction', () => {

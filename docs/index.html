@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Graph by Hand · Interactive graph algorithms</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <link rel="icon" href="icon.svg">
-  <script type="module" src="app.mjs?v=2"></script>
+  <script type="module" src="app.mjs?v=3"></script>
 </head>
 <body>
 <header><strong><img src="icon.svg" alt="">Graph by Hand</strong><a href="https://github.com/aminreza3303/graph-by-hand">Python source ↗</a></header>
@@ -27,12 +27,15 @@
         <h2 id="breakdown"></h2>
         <div id="shares" aria-hidden="true"></div>
         <div id="weights"></div>
-        <p id="walk"></p>
+        <p id="walk" aria-live="polite"></p>
+        <h3 id="flip-title"></h3>
+        <div id="flips" role="group" aria-labelledby="flip-title"></div>
         <details>
           <summary>Why does this add up?</summary>
           <p>Compare <a href="#mode=learn&amp;t=1&amp;node=G&amp;pos=A&amp;neg=N">no signal</a> with <a href="#mode=learn&amp;t=1&amp;node=G&amp;pos=C&amp;neg=E">opposing signals</a>. G scores zero in both.</p>
           <p>Start at the selected node. At each step, pick a neighbor uniformly. Stop at the first fixed label, even if you start on one. A positive hit earns +1, a negative hit earns −1 and a walk that runs out of steps earns 0.</p>
           <p>Averaging these outcomes gives the same score as averaging neighbors each round. The bar shows exact walk probabilities, independent of edge costs. Displayed values are rounded.</p>
+          <p>Flipping a fixed label keeps the same walks. Each walk that first hits it switches between +1 and −1. The score shifts by twice that label’s share. Removing a label changes where walks stop.</p>
         </details>
       </section>
     </div>
